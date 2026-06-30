@@ -38,6 +38,9 @@ class Product extends Model
         'profit_margin_usd' => 'decimal:2',
         'profit_percentage' => 'decimal:2',
         'iva_percentage' => 'decimal:2',
+         'stock' => 'integer',      // ← Agregar
+    'min_stock' => 'integer',  // ← Agregar
+       
     ];
 
     // Boot method para calcular automáticamente las ganancias

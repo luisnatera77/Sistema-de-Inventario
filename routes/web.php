@@ -16,6 +16,40 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\EmergencyRecoveryController;
 
 // En routes/web.php (temporal)
+// RUTA DE PRUEBA - BORRAR DESPUÉS
+Route::get('/test-api', function () {
+    $products = \App\Models\Product::take(5)->get();
+    return response()->json($products);
+});
+// RUTA TEMPORAL PARA PRUEBA - BORRAR DESPUÉS
+Route::get('/test-create-product', function () {
+    try {
+        $product = new App\Models\Product();
+        $product->code = 'TEST-' . time();
+        $product->name = 'Producto de Prueba';
+        $product->category_id = 1;
+        $product->purchase_price_bs = 100;
+        $product->purchase_price_usd = 2.80;
+        $product->price_bs = 150;
+        $product->price_usd = 4.20;
+        $product->stock = 10;
+        $product->min_stock = 5;
+        $product->iva_percentage = 16;
+        $product->profit_margin_bs = 50;
+        $product->profit_margin_usd = 1.40;
+        $product->profit_percentage = 50;
+        $product->active = true;
+        $product->save();
+        
+        return '✅ Producto creado exitosamente: ' . $product->name . ' (ID: ' . $product->id . ')';
+        
+    } catch (\Exception $e) {
+        return '❌ ERROR: ' . $e->getMessage() . 
+               '<br><br>Archivo: ' . $e->getFile() . 
+               '<br>Línea: ' . $e->getLine() .
+               '<br><br>Trace: <pre>' . $e->getTraceAsString() . '</pre>';
+    }
+})->middleware('auth');
 Route::get('/test-report', function () {
     $sales = \App\Models\Sale::with(['client', 'user'])->completed()->take(5)->get();
     $totals = [
@@ -100,11 +134,18 @@ Route::middleware('auth')->group(function () {
     Route::get('/pos', [POSController::class, 'index'])->name('pos.index');
     Route::post('/pos', [POSController::class, 'storeSale'])->name('pos.store');
 
+      Route::resource('exchange-rates', ExchangeRateController::class)->except(['show', 'create', 'edit']);
+
+            Route::post('/exchange-rates/{exchangeRate}/activate', [ExchangeRateController::class, 'activate'])->name('exchange-rates.activate');
+ Route::resource('clients', ClientController::class);
     // API AJAX
     Route::prefix('api')->group(function () {
         Route::get('/products/search', [ProductController::class, 'searchAjax']);
         Route::get('/clients/search', [ClientController::class, 'searchAjax']);
+          
     });
+     // REGISTRO RÁPIDO DE CLIENTE - USA LA MISMA RUTA QUE ADMIN
+
 
     // Sales
     Route::get('/sales/{sale}/invoice', [SaleController::class, 'invoice'])->name('sales.invoice');
@@ -115,10 +156,10 @@ Route::middleware('auth')->group(function () {
     Route::middleware('admin')->prefix('admin')->group(function () {
         Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard');
         Route::resource('products', ProductController::class)->except(['show']);
-        Route::resource('clients', ClientController::class);
-        Route::resource('exchange-rates', ExchangeRateController::class)->except(['show', 'create', 'edit']);
+       // Route::resource('clients', ClientController::class);
+      
         Route::resource('categories', CategoryController::class)->except(['show']);
-        Route::post('/exchange-rates/{exchangeRate}/activate', [ExchangeRateController::class, 'activate'])->name('exchange-rates.activate');
+
 
         Route::get('/products/{product}/movements', [InventoryController::class, 'show'])->name('products.show');
 Route::post('/products/{product}/add-stock', [InventoryController::class, 'addStock'])->name('products.add-stock');

@@ -414,7 +414,9 @@ function posApp() {
             }
             
             try {
-                const response = await fetch(`/api/products/search?q=${encodeURIComponent(this.searchProduct)}`);
+                 const baseUrl = window.location.origin;
+        const url = baseUrl + '/api/products/search?q=' + encodeURIComponent(this.searchProduct);
+                const response = await fetch(url);
                 if (response.ok) {
                     this.productResults = await response.json();
                 }
@@ -448,63 +450,80 @@ function posApp() {
         },
 
         // Registrar nuevo cliente
-        async registerNewClient() {
-            if (!this.newClient.identification || !this.newClient.identification.trim()) {
-                this.newClientError = 'La identificación es requerida';
-                return;
-            }
-            if (!this.newClient.name || !this.newClient.name.trim()) {
-                this.newClientError = 'El nombre es requerido';
-                return;
-            }
+       // REGISTRAR NUEVO CLIENTE
+async registerNewClient() {
+    if (!this.newClient.identification || this.newClient.identification.trim() === '') {
+        this.newClientError = 'La identificación es requerida';
+        return;
+    }
+    if (!this.newClient.name || this.newClient.name.trim() === '') {
+        this.newClientError = 'El nombre es requerido';
+        return;
+    }
 
-            this.newClientError = '';
-            
-            try {
-                const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-                
-                const response = await fetch('/admin/clients', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': token
-                    },
-                    body: JSON.stringify({
-                        identification: this.newClient.identification,
-                        name: this.newClient.name,
-                        phone: this.newClient.phone,
-                        email: this.newClient.email,
-                        address: this.newClient.address
-                    })
-                });
+    this.newClientError = '';
+    this.registering = true;
 
-                const data = await response.json();
+    try {
+        const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+        
+        // Usar la ruta que existe
+        const url = '{{ url("/clients") }}';
+        
+        console.log('Registrando cliente en:', url);
+        
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': token,
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({
+                identification: this.newClient.identification.trim(),
+                name: this.newClient.name.trim(),
+                phone: this.newClient.phone.trim(),
+                email: this.newClient.email.trim(),
+                address: this.newClient.address.trim()
+            })
+        });
 
-                if (response.ok && data.client) {
-                    this.selectedClient = data.client;
-                    this.showNewClientForm = false;
-                    this.newClient = {
-                        identification: '',
-                        name: '',
-                        phone: '',
-                        email: '',
-                        address: ''
-                    };
-                    alert('Cliente registrado exitosamente');
-                } else {
-                    this.newClientError = data.message || 'Error al registrar el cliente';
-                    if (data.errors) {
-                        const errors = Object.values(data.errors).flat();
-                        this.newClientError = errors.join(', ');
-                    }
+        console.log('Status:', response.status);
+        console.log('Content-Type:', response.headers.get('content-type'));
+        
+        const data = await response.json();
+        console.log('Respuesta:', data);
+
+        if (response.ok && data.success) {
+            this.selectedClient = data.client;
+            this.showNewClientForm = false;
+            this.newClient = { 
+                identification: '', 
+                name: '', 
+                phone: '', 
+                email: '', 
+                address: '' 
+            };
+            alert('✅ Cliente registrado: ' + data.client.name);
+        } else {
+            if (data.errors) {
+                const errors = [];
+                for (let field in data.errors) {
+                    errors.push(data.errors[field].join(', '));
                 }
-            } catch (error) {
-                console.error('Error registrando cliente:', error);
-                this.newClientError = 'Error de conexión al registrar el cliente';
+                this.newClientError = errors.join(' | ');
+            } else {
+                this.newClientError = data.message || 'Error al registrar el cliente';
             }
-        },
-
+        }
+    } catch (error) {
+        console.error('Error registrando cliente:', error);
+        this.newClientError = 'Error de conexión';
+    } finally {
+        this.registering = false;
+    }
+},
         // Agregar producto al carrito
         addToCart(product) {
             if (product.stock <= 0) {

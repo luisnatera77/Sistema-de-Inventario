@@ -21,6 +21,57 @@ class ClientController extends Controller
         return view('clients.index', compact('clients'));
     }
 
+
+
+    public function quickStore(Request $request)
+{
+    // Validar
+    $validator = Validator::make($request->all(), [
+        'identification' => 'required|string|max:50|unique:clients,identification',
+        'name' => 'required|string|max:255',
+        'phone' => 'nullable|string|max:20',
+        'email' => 'nullable|email|max:255',
+        'address' => 'nullable|string|max:500',
+    ]);
+
+    if ($validator->fails()) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Error de validación',
+            'errors' => $validator->errors()
+        ], 422);
+    }
+
+    try {
+        $client = Client::create([
+            'identification' => $request->identification,
+            'name' => $request->name,
+            'phone' => $request->phone,
+            'email' => $request->email,
+            'address' => $request->address,
+            'active' => true,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Cliente registrado exitosamente',
+            'client' => [
+                'id' => $client->id,
+                'name' => $client->name,
+                'identification' => $client->identification,
+                'phone' => $client->phone,
+            ]
+        ]);
+
+    } catch (\Exception $e) {
+        \Log::error('Error en quickStore: ' . $e->getMessage());
+        
+        return response()->json([
+            'success' => false,
+            'message' => 'Error: ' . $e->getMessage()
+        ], 500);
+    }
+}
     public function store(Request $request)
   {
     $validated = $request->validate([

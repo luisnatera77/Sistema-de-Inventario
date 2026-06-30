@@ -62,11 +62,12 @@
                            class="border-transparent text-gray-500 hover:border-primary hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
                             Clientes
                         </a>
-                        <a href="{{ route('exchange-rates.index') }}" 
+                      
+                        @endif
+                          <a href="{{ route('exchange-rates.index') }}" 
                            class="border-transparent text-gray-500 hover:border-primary hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
                             Tasas de Cambio
                         </a>
-                        @endif
                         
                         <a href="{{ route('pos.index') }}" 
                            class="border-transparent text-gray-500 hover:border-primary hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">

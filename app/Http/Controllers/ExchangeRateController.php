@@ -9,11 +9,12 @@ use Carbon\Carbon;
 class ExchangeRateController extends Controller
 {
     /**
-     * Mostrar listado de tasas
+     * Mostrar listado de tasas (accesible para admin y cajero)
      */
     public function index()
     {
-        $rates = ExchangeRate::orderBy('date', 'desc')
+        $rates = ExchangeRate::with('user')
+            ->orderBy('date', 'desc')
             ->orderBy('created_at', 'desc')
             ->paginate(30);
         
@@ -23,13 +24,13 @@ class ExchangeRateController extends Controller
     }
 
     /**
-     * Registrar nueva tasa
+     * Registrar nueva tasa (admin y cajero)
      */
     public function store(Request $request)
     {
         $validated = $request->validate([
             'rate' => 'required|numeric|min:0.01',
-            'date' => 'required|date|unique:exchange_rates,date',
+            'date' => 'required|date',
         ]);
 
         // Verificar que la fecha no sea futura
@@ -38,11 +39,18 @@ class ExchangeRateController extends Controller
             return back()->with('error', 'No se pueden registrar tasas para fechas futuras.');
         }
 
-        // Si ya existe una tasa para esta fecha, actualizarla
+        // Verificar si ya existe una tasa para esta fecha
         $existingRate = ExchangeRate::whereDate('date', $validated['date'])->first();
         
         if ($existingRate) {
-            return back()->with('error', 'Ya existe una tasa registrada para esta fecha. Utilice la opción de editar.');
+            // Si existe, actualizarla
+            $existingRate->update([
+                'rate' => $validated['rate'],
+                'user_id' => auth()->id(),
+            ]);
+            
+            return redirect()->route('exchange-rates.index')
+                ->with('success', 'Tasa del ' . $date->format('d/m/Y') . ' actualizada exitosamente.');
         }
 
         // Crear nueva tasa (el boot del modelo desactivará las anteriores)
@@ -58,7 +66,7 @@ class ExchangeRateController extends Controller
     }
 
     /**
-     * Actualizar tasa existente
+     * Actualizar tasa existente (admin y cajero)
      */
     public function update(Request $request, ExchangeRate $exchangeRate)
     {
@@ -74,7 +82,7 @@ class ExchangeRateController extends Controller
     }
 
     /**
-     * Activar una tasa específica
+     * Activar una tasa específica (admin y cajero)
      */
     public function activate(ExchangeRate $exchangeRate)
     {
@@ -84,22 +92,32 @@ class ExchangeRateController extends Controller
         // Activar esta tasa
         $exchangeRate->update(['active' => true]);
 
-        return back()->with('success', 'Tasa del ' . $exchangeRate->date->format('d/m/Y') . ' activada.');
+        return back()->with('success', 'Tasa del ' . $exchangeRate->date->format('d/m/Y') . ' activada exitosamente.');
     }
 
     /**
-     * Eliminar tasa
+     * Eliminar tasa (admin y cajero)
      */
     public function destroy(ExchangeRate $exchangeRate)
     {
-        // No permitir eliminar si es la única tasa activa
-        $activeCount = ExchangeRate::where('active', true)->count();
+        // No permitir eliminar si es la única tasa
+        $totalRates = ExchangeRate::count();
         
-        if ($exchangeRate->active && $activeCount <= 1) {
-            return back()->with('error', 'No se puede eliminar la única tasa activa. Active otra tasa primero.');
+        if ($totalRates <= 1) {
+            return back()->with('error', 'No se puede eliminar la única tasa registrada. Debe existir al menos una tasa en el sistema.');
         }
 
-        $exchangeRate->delete();
+        // Si es la tasa activa, activar la siguiente más reciente
+        if ($exchangeRate->active) {
+            $exchangeRate->delete();
+            
+            $newActiveRate = ExchangeRate::latest('date')->first();
+            if ($newActiveRate) {
+                $newActiveRate->update(['active' => true]);
+            }
+        } else {
+            $exchangeRate->delete();
+        }
 
         return back()->with('success', 'Tasa eliminada exitosamente.');
     }

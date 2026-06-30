@@ -49,11 +49,11 @@ class CategoryController extends Controller
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Error al crear la categoría: ' . $e->getMessage()
+                    'message' => 'Error al crear la categoría: n' . $e->getMessage()
                 ], 422);
             }
 
-            return back()->with('error', 'Error al crear la categoría.')
+            return back()->with('error', 'Error al crear la categoría n.')
                         ->withInput();
         }
     }
